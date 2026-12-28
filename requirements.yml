@@ -1,3 +1,5 @@
 ---
 roles:
   - name: robertdebock.bootstrap
+    src: git+https://github.com/robertdebock/ansible-role-bootstrap.git
+    version: 7.7.0
