@@ -1,0 +1,13 @@
+digraph PhiloDilemma {
+  label = "Robert de Bock" ;
+  overlap=false
+  {
+    "ansible_hostname" [fillcolor=yellow style=filled penwidth=3]
+    "robertdebock.bootstrap" [fillcolor=green style=filled]
+    "" [fillcolor=green style=filled]
+    "" [fillcolor=green style=filled]
+  }
+  "ansible_hostname" -> "robertdebock.bootstrap"
+  "ansible_hostname" -> ""
+  "ansible_hostname" -> ""
+}
