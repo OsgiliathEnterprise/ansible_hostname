@@ -1,0 +1,1 @@
+**Normalizes every machine's `systemd` FQDN and local `/etc/hosts` IPv4/IPv6 mapping (`tcharl.ansible_hostname`)** across the `all` fleet inventory group at the start of Phase 2 — guaranteeing consistent canonical hostnames before FreeIPA server bootstrap, Kerberos principal creation, TLS SAN issuance, and `kubeadm` node registration.

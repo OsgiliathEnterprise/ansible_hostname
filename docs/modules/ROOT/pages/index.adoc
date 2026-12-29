@@ -1,0 +1,37 @@
+= Fleet Hostnames (`tcharl.ansible_hostname`)
+:description: Normalizes systemd FQDNs and /etc/hosts mappings across all Osgiliath machines before FreeIPA, Kerberos, TLS, and Kubernetes enrollment.
+:keywords: ansible hostname fqdn, systemd-hostnamed, freeipa fqdn prerequisite, etc hosts ansible, tcharl.ansible_hostname
+
+[.lead]
+include::partial$pitch.adoc[]
+
+== Why — Value & Lifecycle Position
+
+* **Prerequisite for every cryptographic identity (`Step 2.1`):** FreeIPA (`ipa-server-install` and `ipa-client-install`), Kerberos `host/<fqdn>@<REALM>` service principals, Dogtag X.509 SAN validation, and `kubeadm` node certificates all require a stable, canonical FQDN (`<node>.<domain>`) that resolves locally before DNS is bootstrapped.
+* **Runs first in `osgiliath-configure.yml` on `all`:** Converges fresh cloud-image guest VMs (`fedora` / `localhost.localdomain`) and edge SBCs onto their inventory `hostname` before xref:freeipa-server::index.adoc[FreeIPA Identity Server] or xref:securehost::index.adoc[FreeIPA Host Enrollment] runs.
+* Rationale: xref:why/explanation/fqdn-normalization-before-enrollment.adoc[Why FQDN Normalization Runs Before FreeIPA, Kerberos & TLS].
+
+== What — Illustrated Architecture
+
+image::architecture.svg[tcharl.ansible_hostname FQDN normalization and /etc/hosts reconciliation pipeline]
+
+`tcharl.ansible_hostname` validates optional `preferred_nic` facts, extracts the host's primary IPv4 (and optional IPv6) address, sets the system hostname via `systemd`, updates `/etc/hosts`, and triggers a controlled reboot when `hostname_reboot: true`. It is also composed inline (with `hostname_reboot: false`) by xref:freeipa-server::index.adoc[`tcharl.freeipa_server`] and xref:securehost::index.adoc[`tcharl.ansible_securehost`]. See xref:what/explanation/systemd-hostname-and-hosts-architecture.adoc[Systemd Hostname & `/etc/hosts` Architecture].
+
+== How — Quick Usage & Configuration
+
+[source,ini]
+----
+# ansible/inventories/configure-vms/hosts
+[idmvm]
+idm hostname=idm.internal.osgiliath.net
+
+[kube_master]
+master hostname=master.internal.osgiliath.net
+
+[osgiliath]
+host hostname=host.internal.osgiliath.net preferred_nic=bridge_enp5s0
+----
+
+* Operator guide: xref:how/how-to/configure-fleet-hostnames-admin.adoc[Configure fleet hostnames and interface bindings]
+* Variables: xref:how/reference/role-variables.adoc[Role variables reference]
+* Full index: xref:toc.adoc[Fragment Table of Contents]

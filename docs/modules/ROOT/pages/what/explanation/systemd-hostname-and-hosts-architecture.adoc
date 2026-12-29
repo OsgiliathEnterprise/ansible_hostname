@@ -1,0 +1,24 @@
+= Systemd Hostname & `/etc/hosts` Reconciliation Architecture
+:description: How tcharl.ansible_hostname validates preferred NICs, derives primary IPv4/IPv6 addresses, sets systemd hostnames, and reconciles /etc/hosts.
+:keywords: ansible.builtin.hostname systemd, preferred_nic ipv4, etc hosts lineinfile, tcharl.ansible_hostname
+
+[.lead]
+`tcharl.ansible_hostname` executes a four-stage pipeline (`assert.yml` → `facts.yml` → `systemd` hostname → `host.yml`) to align each machine's kernel hostname and local `/etc/hosts` resolution with its inventory declaration.
+
+image::architecture.svg[tcharl.ansible_hostname execution pipeline]
+
+== Stage-by-Stage Mechanics
+
+1. **Pre-flight & `preferred_nic` assertions (`tasks/assert.yml`):**
+   * Verifies `hostname` is a defined string and `hostname_reboot` is a boolean (unless `skip_hostname_assert: true`).
+   * On multi-homed machines — such as the bare-metal hypervisor where `preferred_nic=bridge_enp5s0` selects the LAN bridge over internal `virbr0` or `docker0` interfaces — gathers network facts and fails fast if `preferred_nic` is missing or lacks an IPv4 address.
+2. **Primary address derivation (`tasks/facts.yml`):**
+   * Resolves `hostname_current_ip4adress` from `preferred_nic` when defined, falling back to `ansible_default_ipv4.address` or `ansible_all_ipv4_addresses` while filtering out `*.1` bridge/gateway addresses (`reject('match', '^.*\\.1$')`).
+   * Resolves `hostname_current_ip6adress` using the same interface precedence when `handle_ipv6: true`.
+3. **Kernel & `systemd` hostname update (`tasks/main.yml`):**
+   * Calls `ansible.builtin.hostname` with `use: systemd` (`hostnamectl`).
+   * Automatically skips container targets (`docker`, `container` connection or virtualization types) where `/etc/hostname` and kernel UTS namespaces are managed by the container runtime.
+   * Notifies the `Reboot` handler (gated on `hostname_reboot | bool`) followed by `Gather facts` so subsequent plays immediately see updated `ansible_fqdn` and `ansible_hostname` facts.
+4. **Idempotent `/etc/hosts` mapping (`tasks/host.yml`):**
+   * When `handle_ipv4: true` (default), appends the target FQDN onto an existing IP line in `/etc/hosts` or inserts `<ip> <fqdn>` at the top of `/etc/hosts` (`insertbefore: BOF`) so `getent hosts $(hostname -f)` resolves to the machine's real LAN IP rather than `127.0.0.1` — a strict prerequisite for `ipa-server-install` before internal DNS is live.
+   * Optionally repeats the mapping for IPv6 addresses when `handle_ipv6: true` (disabled by default because FreeIPA nodes disable non-loopback IPv6 and dynamic SLAAC addresses can churn `/etc/hosts`).

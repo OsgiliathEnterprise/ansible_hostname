@@ -1,0 +1,18 @@
+= Table of Contents — Fleet Hostnames
+:description: Complete Diataxis index for the tcharl.ansible_hostname Antora documentation fragment.
+
+[.lead]
+Browse all documentation articles for `tcharl.ansible_hostname` organized by **Why**, **What**, and **How**.
+
+== Why — Value & Rationale
+
+* **Explanation:** xref:why/explanation/fqdn-normalization-before-enrollment.adoc[Why FQDN Normalization Runs Before FreeIPA, Kerberos & TLS]
+
+== What — Architecture
+
+* **Explanation:** xref:what/explanation/systemd-hostname-and-hosts-architecture.adoc[Systemd Hostname & `/etc/hosts` Reconciliation Architecture]
+
+== How — Operations & Reference
+
+* **How-To Guide (Admin):** xref:how/how-to/configure-fleet-hostnames-admin.adoc[Configure Fleet Hostnames & Preferred NICs]
+* **Reference:** xref:how/reference/role-variables.adoc[Role Variables Reference]

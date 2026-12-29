@@ -1,0 +1,75 @@
+= Configure Fleet Hostnames & Preferred NICs
+:page-persona: admin
+:description: How to declare canonical FQDNs and preferred network interfaces in the Osgiliath inventory and apply them with tcharl.ansible_hostname.
+:keywords: configure fqdn ansible, preferred_nic bridge_enp5s0, hostnamectl freeipa prerequisite, tcharl.ansible_hostname
+
+[.lead]
+This operator guide shows how to assign canonical FQDNs and optional `preferred_nic` bindings in your Ansible inventory and converge them across the fleet with `tcharl.ansible_hostname`.
+
+== Prerequisites
+
+* Target hosts are reachable over SSH using your local bootstrap account (`<local-user>`) and SSH key (`~/.ssh/id_osgiliath`).
+* Static DHCP leases are reserved on your LAN router so each machine's IPv4 address stays stable across reboots.
+
+== Steps
+
+=== 1. Declare `hostname` (and `preferred_nic` on Multi-Homed Hosts) in Inventory
+
+In `ansible/inventories/configure-vms/hosts`, assign every machine its full internal FQDN (`<short-name>.<company_domain>`). On machines with Linux bridges or multiple NICs (such as the bare-metal hypervisor `host`), set `preferred_nic` to the primary LAN bridge interface:
+
+[source,ini]
+----
+[idmvm]
+idm hostname=idm.internal.osgiliath.net
+
+[kube_master]
+master hostname=master.internal.osgiliath.net
+
+[kube_node]
+node1 hostname=node1.internal.osgiliath.net
+node2 hostname=node2.internal.osgiliath.net
+rpi1 hostname=rpi1.internal.osgiliath.net
+
+[reverse_proxy]
+rpi3 hostname=rpi3.internal.osgiliath.net
+
+[osgiliath]
+host hostname=host.internal.osgiliath.net preferred_nic=bridge_enp5s0
+
+[bastion]
+rpi2 hostname=rpi2.internal.osgiliath.net
+----
+
+[TIP]
+====
+If you do not wish to reboot machines automatically when their hostname changes (for example on a bare-metal host running active workloads), override `hostname_reboot: false` in `host_vars` or `group_vars`.
+====
+
+=== 2. Converge the Fleet Baseline
+
+Run the fleet configuration playbook from `ansible/`:
+
+[source,bash]
+----
+ansible-playbook -i inventories/configure-vms osgiliath-configure.yml --vault-password-file .vault_pass.txt -K
+----
+
+== Verification
+
+On any converged host, confirm that `systemd-hostnamed`, `hostname -f`, and `/etc/hosts` report the canonical FQDN bound to the machine's LAN IPv4 address (never `127.0.0.1`):
+
+[source,bash]
+----
+hostnamectl --static
+hostname -f
+getent hosts "$(hostname -f)"
+----
+
+Expected output on `master`:
+
+[source,text]
+----
+master.internal.osgiliath.net
+master.internal.osgiliath.net
+192.168.1.140   master.internal.osgiliath.net
+----

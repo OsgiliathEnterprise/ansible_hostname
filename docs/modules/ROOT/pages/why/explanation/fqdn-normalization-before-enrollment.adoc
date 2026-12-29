@@ -1,0 +1,18 @@
+= Why FQDN Normalization Runs Before FreeIPA, Kerberos & TLS
+:description: Why Osgiliath normalizes every machine's FQDN and /etc/hosts entry at the very start of Phase 2 before FreeIPA, Kerberos, and Kubernetes run.
+:keywords: freeipa fqdn requirement, kerberos principal fqdn, kubeadm node hostname, tcharl.ansible_hostname
+
+[.lead]
+Freshly provisioned Fedora/EL cloud VMs and single-board computers boot with transient hostnames (`localhost.localdomain` or short DHCP names). In a zero-trust realm backed by FreeIPA, Kerberos, and X.509 mTLS, leaving hostnames unnormalized breaks enrollment and certificate validation downstream.
+
+== Cryptographic & Directory Dependencies on Canonical FQDNs
+
+* **FreeIPA server & client installers refuse short or loopback names:** `ipa-server-install` (xref:freeipa-server::index.adoc[`tcharl.freeipa_server`]) and `ipa-client-install` (xref:securehost::index.adoc[`tcharl.ansible_securehost`]) verify that `hostname -f` is a multi-label FQDN matching the realm domain (for example `idm.internal.osgiliath.net`) and does not resolve to `127.0.0.1` or `::1`.
+* **Kerberos service principals bind to the exact FQDN:** Keytabs minted in `/etc/krb5.keytab` (`host/<fqdn>@<REALM>`, `nfs/<fqdn>@<REALM>`, `HTTPS/<fqdn>@<REALM>`) fail GSSAPI mutual authentication whenever a machine's kernel hostname drifts from its directory record.
+* **PKI SANs and `kubeadm` node names:** Kubernetes control-plane and kubelet certificates, Cockpit TLS certificates, and FreeIPA DNS A/PTR records (xref:nameserver::index.adoc[`tcharl.ansible_nameserver`]) all derive the machine identity from the normalized `hostname` fact.
+
+== Baseline Reboot vs Inline Composition
+
+When a Linux host's kernel hostname changes for the first time during the baseline `configure hosts` play (`osgiliath-configure.yml`), `hostname_reboot: true` reboots the node and re-gathers Ansible facts so `systemd`, `dbus`, `rsyslog`, and NetworkManager all observe the new FQDN cleanly before any stateful daemons are installed.
+
+When higher-level roles (xref:freeipa-server::index.adoc[`tcharl.freeipa_server`] and xref:securehost::index.adoc[`tcharl.ansible_securehost`]) invoke `tcharl.ansible_hostname` internally as a defensive guard, they pass `hostname_reboot: false` so mid-enrollment Kerberos caches and services are never interrupted by an unexpected reboot.

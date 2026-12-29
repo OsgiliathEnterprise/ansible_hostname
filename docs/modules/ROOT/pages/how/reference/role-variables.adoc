@@ -1,0 +1,20 @@
+= Role Variables Reference (`tcharl.ansible_hostname`)
+:description: Default configuration variables for tcharl.ansible_hostname extracted from defaults/main.yml.
+
+[.lead]
+Default variables defined in `ansible/roles/tcharl.ansible_hostname/defaults/main.yml`, alongside optional per-host `preferred_nic` inventory attributes.
+
+// BEGIN AUTO-GENERATED: variables:tcharl.ansible_hostname -- do not edit between markers
+[cols="2,2,3",options="header"]
+|===
+|Variable |Default |Comment
+
+|`hostname` |`"{{ inventory_hostname_short }}"` |The hostname to set. By default whatever the inventory is set to.
+|`hostname_reboot` |`Yes` |Should the machine be rebooted when the hostname is changed?
+|`handle_ipv4` |`Yes` |-
+|`handle_ipv6` |`False` |-
+|`idm_client_group` |`'ipaclients'` |-
+|`idm_group` |`'ipaservers'` |do not change: convention from the ipa roles
+|`skip_hostname_assert` |`False` |-
+|===
+// END AUTO-GENERATED
